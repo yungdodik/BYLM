@@ -107,6 +107,17 @@ pip install -r requirements.txt
 python main.py
 ```
 
+**If you have an NVIDIA GPU**, install PyTorch from its own index *before* the
+line above — the default PyPI wheel on Windows is CPU-only, and you'd lose GPU
+training without being told:
+
+```bash
+pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cu130
+```
+
+Replace `cu130` with the CUDA version for your driver — [pytorch.org](https://pytorch.org/get-started/locally/)
+picks it for you.
+
 Python **3.13** recommended. A CUDA GPU is optional — BYLM runs on CPU and
 simply hides the options your machine can't do (it probes for `bitsandbytes`,
 CUDA and available precisions at startup and explains anything missing in plain

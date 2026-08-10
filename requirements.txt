@@ -1,10 +1,20 @@
-torch>=2.0.0
-transformers>=4.30.0
-datasets>=2.14.0
-PyQt6>=6.5.0
-numpy>=1.24.0
+# Upper bounds are deliberate. transformers 5, datasets 5 and huggingface_hub 1
+# are major releases BYLM has never been tested against, and plain `>=` silently
+# installs them. The Hub browsers, AutoTokenizer and load_from_disk all sit on
+# those APIs, so an untested major is a broken app, not a warning.
+#
+# GPU NOTE: on Windows the default PyPI torch wheel is CPU-ONLY. Installing this
+# file as-is gives you a working app with no GPU training and no 4-bit/8-bit.
+# For CUDA, install torch first from PyTorch's own index, then this file:
+#   pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cu130
+# (cu130 = CUDA 13.0; see https://pytorch.org/get-started/locally/ for yours)
+torch>=2.0.0,<3.0.0
+transformers>=4.30.0,<5.0.0
+datasets>=2.14.0,<5.0.0
+PyQt6>=6.5.0,<7.0.0
+numpy>=1.24.0,<3.0.0
 tqdm>=4.65.0
-huggingface_hub>=0.20.0
+huggingface_hub>=0.20.0,<1.0.0
 # Tokenizer back-ends for repos that ship only a slow tokenizer with no
 # pre-converted tokenizer.json. Without sentencepiece, mpt/xglm/persimmon/ernie
 # and any llama repo in that shape cannot load their tokenizer AT ALL — not just
