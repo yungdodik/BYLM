@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Virtual environment
+.venv/
+venv/
+env/
+
+# Build artifacts
+build/
+dist/
+*.spec.bak
+
+# Generated code graph
+graphify-out/
+graphify/
+
+# IDE / OS
+.idea/
+.vscode/
+desktop.ini
+Thumbs.db
+
+# Logs / scratch
+log.txt
+test_output.log
+*.log
+
+# User data (models, datasets, checkpoints live in %APPDATA%/ml_app, but ignore any local strays)
+*.pth
+*.safetensors
+*.onnx
+
+# Synthetic edge-case datasets (regenerate: py -3.13 tools/make_test_datasets.py)
+test_datasets/
+
+# Working notes, design spikes and prototypes — thinking-out-loud, not docs
+.scratch/
+
+# Internal docs — kept local, not published
+docs/changelog.md
+docs/roadmap.md
+docs/model-compat-scan.md
+
+# Local agent tooling
+.claude/
