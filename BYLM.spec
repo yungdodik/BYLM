@@ -9,9 +9,10 @@ Output: dist/BYLM/BYLM.exe  (one-folder layout)
 Notes:
   - PyTorch, transformers, and datasets must be installed in the Python
     environment used to run PyInstaller (system Python or the venv).
-  - The build is large (~3.7 GB) because PyTorch ships with CUDA binaries:
-    torch is 2.6 GB of it and the two cuBLAS DLLs another 0.5 GB. If you only
-    need CPU support, install the CPU-only torch wheel first.
+  - The build is large (~3.0 GB) because PyTorch ships with CUDA binaries:
+    torch alone is 2.6 GB of it. If you only need CPU support, install the
+    CPU-only torch wheel first. The unreachable CUDA 12 payload that used to
+    add another 0.67 GB is filtered out below, after Analysis.
   - BUILD IN A CLEAN ENV. PyInstaller bundles whatever it finds installed, so
     building in a research environment silently ships that environment's
     packages (this is how ~384 MB of audio/video libraries got in -- see the
@@ -20,6 +21,7 @@ Notes:
   - safetensors and onnx are optional; they are included when present.
 """
 
+import re
 from pathlib import Path
 
 from PyInstaller.utils.hooks import collect_all, collect_submodules, copy_metadata
@@ -218,6 +220,42 @@ a = Analysis(
     cipher=block_cipher,
     noarchive=False,
 )
+
+# --- Drop CUDA payload this bundle can never load ---------------------------
+#
+# bitsandbytes ships one kernel DLL per CUDA/ROCm generation it supports and
+# chooses between them at RUNTIME from torch.version.cuda. A frozen bundle pins
+# torch to exactly one build, so exactly one of those kernels is reachable --
+# but PyInstaller's analyser sees all of them, and the cuda118..cuda128
+# variants declare imports on cublas64_12 / cublasLt64_12 / cudart64_12. That
+# is how 548 MB of CUDA 12 libraries land next to torch's own CUDA 13 copies,
+# which are the ones actually loaded. Measured before removal: 666 MB of the
+# 3704 MB folder, none of it reachable.
+#
+# CEILING: KEEP_BNB_TAGS is coupled to the torch wheel pinned in
+# requirements.txt. Build against a different CUDA build of torch (say +cu126)
+# and bitsandbytes will look for libbitsandbytes_cuda126.dll, not find it, and
+# fall back to the CPU kernel -- silently losing 4-bit/8-bit rather than
+# failing loudly. Change the two together, and re-test a QLoRA fine-tune after.
+KEEP_BNB_TAGS = {'cpu', 'cuda130'}   # matches torch==2.9.1+cu130
+DEAD_CUDA_DLLS = {'cublas64_12.dll', 'cublaslt64_12.dll', 'cudart64_12.dll'}
+
+
+def _keep_binary(entry):
+    """True if this analysed binary can actually be reached at runtime."""
+    name = Path(entry[0]).name.lower()
+    if name in DEAD_CUDA_DLLS:
+        return False
+    match = re.fullmatch(r'libbitsandbytes_(.+)\.dll', name)
+    if match:
+        return match.group(1) in KEEP_BNB_TAGS
+    return True
+
+
+_binaries_before = len(a.binaries)
+a.binaries = [b for b in a.binaries if _keep_binary(b)]
+print(f"[BYLM.spec] dropped {_binaries_before - len(a.binaries)} unreachable "
+      f"CUDA binaries (keeping bitsandbytes: {sorted(KEEP_BNB_TAGS)})")
 
 pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
 
