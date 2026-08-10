@@ -511,6 +511,9 @@ Item {
                         from: 1
                         to: 512
                         value: 60
+                        // Typing beats 450 presses of the plus button. Every
+                        // other SpinBox in the app is already editable.
+                        editable: true
                         enabled: !inferenceVM.busy
                     }
                 }

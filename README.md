@@ -1,6 +1,9 @@
 <div align="center">
 
-<img src="icons/logo.png" alt="BYLM" width="120">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="icons/logo_white.png">
+  <img src="icons/logo_dark.png" alt="BYLM" width="120">
+</picture>
 
 # BYLM — Build Your Language Model
 
